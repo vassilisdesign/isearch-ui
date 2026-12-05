@@ -267,8 +267,36 @@
 		});
 	}
 
+	/* ---------- Read more: the folded part of a Work's description ---------- */
+	function initReadMore() {
+		$$('.vd-more-btn').forEach(function (btn) {
+			var body = d.getElementById(btn.getAttribute('aria-controls'));
+			if (!body) return;
+			function set(open) {
+				btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+				if (open) {
+					body.hidden = false;
+					body.classList.toggle('is-opening', false);
+					void body.offsetWidth; // restart the fade-in
+					body.classList.toggle('is-opening', true);
+				} else {
+					body.setAttribute('hidden', 'until-found');
+				}
+				if (w.ScrollTrigger) w.ScrollTrigger.refresh();
+			}
+			btn.addEventListener('click', function () {
+				var open = btn.getAttribute('aria-expanded') !== 'true';
+				set(open);
+				if (!open && btn.getBoundingClientRect().top < 0) btn.scrollIntoView({ block: 'center' });
+			});
+			// The browser's find (Ctrl+F) or a link to a heading inside opens the text by itself.
+			body.addEventListener('beforematch', function () { set(true); });
+		});
+	}
+
 	initClock();
 	initNav();
+	initReadMore();
 	if (!inEditor) initLightbox();
 	clearWipeFlag();
 

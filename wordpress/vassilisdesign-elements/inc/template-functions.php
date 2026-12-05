@@ -459,7 +459,7 @@ function vde_work_intro( $post = null, $lightbox = true ) {
 				<?php
 				// Long description from the editor, unless the Work is built with Elementor (that content follows below).
 				if ( trim( $post->post_content ) && ! $elementor ) {
-					echo '<div class="vd-prose">' . apply_filters( 'the_content', $post->post_content ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					echo '<div class="vd-prose">' . vde_read_more( apply_filters( 'the_content', $post->post_content ), $post->ID ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				}
 				?>
 			</div>
@@ -468,6 +468,33 @@ function vde_work_intro( $post = null, $lightbox = true ) {
 	endif;
 	echo vde_work_elementor_content( $post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	return ob_get_clean();
+}
+
+/**
+ * "Read more" for a Work's description: the text after the More tag (<!--more-->, the "Insert Read More tag"
+ * button in the editor) stays folded under a button until the visitor opens it. The folded text is in the page
+ * from the start (search engines read it, and the browser's find opens it: hidden="until-found"); without
+ * JavaScript it is simply shown. A Work without the More tag shows its whole text as before.
+ */
+function vde_read_more( $html, $post_id ) {
+	if ( ! apply_filters( 'vde_read_more', true, $post_id ) ) {
+		return $html;
+	}
+	$parts = preg_split( '#(?:<p>\s*)?<!--more(?:\s[^>]*)?-->(?:\s*</p>)?#', $html, 2 );
+	if ( count( $parts ) < 2 ) {
+		return $html;
+	}
+	if ( '' === trim( wp_strip_all_tags( $parts[1] ) ) ) {
+		return $parts[0];
+	}
+	$id = 'vd-more-' . (int) $post_id;
+	return $parts[0]
+		. '<p class="vd-more"><button type="button" class="vd-text-link vd-more-btn" aria-expanded="false" aria-controls="' . esc_attr( $id ) . '">'
+		. '<span class="vd-more-open">' . esc_html__( 'Read more', 'vassilisdesign-elements' ) . '</span>'
+		. '<span class="vd-more-close">' . esc_html__( 'Read less', 'vassilisdesign-elements' ) . '</span>'
+		. vde_arrow( 'down' ) . '</button></p>'
+		. '<div class="vd-more-body" id="' . esc_attr( $id ) . '" hidden="until-found">' . $parts[1] . '</div>'
+		. '<noscript><style>.vd-more{display:none}.vd-more-body{display:block!important;content-visibility:visible!important}</style></noscript>';
 }
 
 /** True when the Work is built with Elementor or is open in the Elementor editor right now. */
