@@ -480,9 +480,21 @@ function vde_read_more( $html, $post_id ) {
 	if ( ! apply_filters( 'vde_read_more', true, $post_id ) ) {
 		return $html;
 	}
-	$parts = preg_split( '#(?:<p>\s*)?<!--more(?:\s[^>]*)?-->(?:\s*</p>)?#', $html, 2 );
+	// The tag itself, or what WordPress and other plugins turn it into: <span id="more-12"></span>, <div id="more-12"></div>.
+	$tag = '(?:<!--more(?:\s[^>]*)?-->|<(span|div)\b[^>]*\bid="more-\d+"[^>]*>\s*</\1>)';
+	$parts = preg_split( '#<p>\s*' . $tag . '\s*</p>#', $html, 2 );
 	if ( count( $parts ) < 2 ) {
-		return $html;
+		$parts = preg_split( '#' . $tag . '#', $html, 2 ); // inside a paragraph: end it there
+		if ( count( $parts ) < 2 ) {
+			return $html;
+		}
+		if ( preg_match( '#^\s*</p>#', $parts[1] ) ) {
+			$parts[0] .= '</p>';
+			$parts[1]  = preg_replace( '#^\s*</p>#', '', $parts[1] );
+		} elseif ( preg_match( '#<p\b(?![^<]*</p>)[^<]*$#', $parts[0] ) || substr_count( $parts[0], '<p' ) > substr_count( $parts[0], '</p>' ) ) {
+			$parts[0] .= '</p>';
+			$parts[1]  = '<p>' . $parts[1];
+		}
 	}
 	if ( '' === trim( wp_strip_all_tags( $parts[1] ) ) ) {
 		return $parts[0];
